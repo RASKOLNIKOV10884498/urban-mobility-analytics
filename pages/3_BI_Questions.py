@@ -1141,7 +1141,7 @@ current weather observations are city-level rather than zone-level.
 """
 
 q4_evidence = f"""
-The dashboard ranks the **257 pickup zones** by `total_trips`.
+The ranking covers **257 named pickup areas** plus unknown and outside-NYC pickups. All 259 groups contribute to the trip total and median.
 
 **Top 5 zone share: {q4_top5_share:.2f}%**
 

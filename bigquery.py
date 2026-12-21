@@ -65,7 +65,6 @@ def load_analytics_table(
         "monthly_trip_summary_2021",
         "hourly_trip_summary_2021",
         "weekday_trip_summary_2021",
-        "pickup_zone_summary_2021",
         "weather_demand_daily_2021",
         "weather_impact_summary_2021",
         "temperature_impact_2021",

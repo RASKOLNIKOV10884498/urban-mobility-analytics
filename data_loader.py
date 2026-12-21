@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 
@@ -35,8 +37,14 @@ def load_weekday_trips() -> pd.DataFrame:
 
 @st.cache_data(ttl=CACHE_TTL)
 def load_pickup_zones() -> pd.DataFrame:
-    """Load pickup-zone trip demand."""
-    return load_analytics_table("pickup_zone_summary_2021")
+    """Use the reconciled TLC snapshot for both Streamlit and statistical reports."""
+    source = Path(__file__).resolve().parent / "data" / "pickup_zones_2021.csv"
+    # N/A is a literal TLC label for IDs 264 and 265.
+    zones = pd.read_csv(source, keep_default_na=False)
+    if (len(zones) != 259 or zones["total_trips"].sum() != 1_016_954
+            or zones.duplicated(["borough", "pickup_zone"]).any()):
+        raise ValueError("Invalid zone snapshot. Rebuild with sql/rebuild_zones.py")
+    return zones
 
 
 # ============================================================

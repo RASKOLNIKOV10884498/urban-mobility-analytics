@@ -560,16 +560,11 @@ scale1, scale2, scale3, scale4 = st.columns(4)
 
 with scale1:
 
-    zone_count = (
-        pickup_zones["pickup_zone"]
-        .nunique()
-        if (
-            not pickup_zones.empty
-            and "pickup_zone"
-            in pickup_zones.columns
-        )
-        else len(pickup_zones)
-    )
+    # Count distinct borough/zone pairs, excluding the two non-geographic labels.
+    zone_count = len(pickup_zones.loc[
+        ~pickup_zones["borough"].isin(["Unknown", "N/A"]),
+        ["borough", "pickup_zone"],
+    ].drop_duplicates())
 
     st.metric(
         "Pickup Zones",
