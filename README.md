@@ -1,8 +1,12 @@
 # Urban Mobility | Weather and NYC green taxi demand
 
+[**Open the live dashboard**](https://raskolnikov10884498.github.io/urban-mobility-analytics/) · [Compare weather and charges](https://raskolnikov10884498.github.io/urban-mobility-analytics/#weather) · [Search pickup areas](https://raskolnikov10884498.github.io/urban-mobility-analytics/#areas)
+
 **How much does weather explain daily taxi demand?** Across 365 days in 2021, a model using temperature, precipitation, snowfall and wind explained **9.6% of the variation in daily trips**. I would use weather as one input to staffing decisions and test whether weekdays and seasonal patterns improve the estimate.
 
-[Dashboard gallery](GALLERY.md) · [Statistical analysis](analysis/statistical_analysis.py) · [Saved results](analysis/outputs) · [Technical guide](TECHNICAL_GUIDE.md)
+[![Urban Mobility showing 1,016,954 pickups and the 10 am peak](assets/dashboard.png)](https://raskolnikov10884498.github.io/urban-mobility-analytics/)
+
+[Original Streamlit gallery](GALLERY.md) · [Statistical analysis](analysis/statistical_analysis.py) · [Saved results](analysis/outputs) · [Technical guide](TECHNICAL_GUIDE.md)
 
 ## What the data shows
 
@@ -38,7 +42,7 @@ The previous geometry join returned 1,017,228 trips. Two errors partly cancelled
 
 The [rebuild query](sql/rebuild_zones.sql) groups trips by pickup ID, checks the [NYC TLC lookup](https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv) for unique IDs and rejects unmapped trips. It combines the two Corona IDs into 2,863 trips and divides total mileage by total trips for each group.
 
-Both the dashboard and the analysis read the [verified 2021 input](data/pickup_zones_2021.csv). The legacy BigQuery table `pickup_zone_summary_2021` contains the earlier geometry join and is excluded from the application. Other reports continue to use BigQuery.
+Both the dashboard and the analysis read the [verified 2021 input](data/pickup_zones_2021.csv). The legacy BigQuery table `pickup_zone_summary_2021` contains the earlier geometry join and is excluded from the application. The original Streamlit app uses BigQuery for the remaining reports. The public dashboard reads only the checked-in aggregates.
 
 To refresh the zone input, use an authenticated BigQuery CLI with access to the US dataset and the hourly summary. The script reads the public trip records and updates only the local CSV after validation. Run the statistical report with the project dependencies and warehouse access to regenerate the derived outputs.
 
@@ -48,7 +52,19 @@ python3 analysis/statistical_analysis.py
 python3 analysis/check_snapshot.py
 ```
 
-## Explore the application
+## Run the GitHub Pages dashboard
+
+The [Pages workflow](.github/workflows/pages.yml) checks the snapshot and publishes the generated `_site` directory. Run these commands from the project root with Python 3 to preview it locally. Open `http://127.0.0.1:8000/`.
+
+```sh
+python3 analysis/check_snapshot.py
+python3 analysis/build_pages.py
+python3 -m http.server 8000 --bind 127.0.0.1 --directory _site
+```
+
+The [source extracts](data) contain daily weather and charges, hourly counts by date and annual pickup groups. The build checks all 365 dates and every hourly total. The financial sample counts 1,016,903 trips because it requires fares and total charges between $1 and $500. The demand sample includes all positive fares. Both use distances of 0.1 to 100 miles.
+
+## Run the original Streamlit application
 
 [BigQuery](bigquery.py) supplies summary tables to the [data loader](data_loader.py). The [Streamlit app](app.py) uses these tables for the executive dashboard, weather analysis and geographic breakdowns.
 

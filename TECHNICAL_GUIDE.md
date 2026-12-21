@@ -648,11 +648,11 @@ Average daily demand was approximately:
 
 Average daily gross customer charges were approximately:
 
-**$64,264.93 per day**.
+**$67,219.49 per day**.
 
 Average daily tips were approximately:
 
-**$3,079.88 per day**.
+**$3,254.35 per day**.
 
 These values provide the baseline against which weather and operational differences can be evaluated.
 
@@ -699,7 +699,7 @@ Average daily gross customer charges were approximately:
 | Dry | $68,931.46 |
 | Light precipitation | $68,923.36 |
 | Rain | $65,942.37 |
-|
+| Snow | $53,262.51 |
 
 Rainy conditions generated approximately **$2,989 less average daily gross customer charges than dry conditions**, equivalent to roughly **4.34% lower daily gross charges**.
 

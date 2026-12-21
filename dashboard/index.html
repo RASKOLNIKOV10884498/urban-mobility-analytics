@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Urban Mobility · NYC green taxis</title>
+    <meta
+      name="description"
+      content="Explore hourly demand, weather, customer charges and pickup areas across 1,016,954 NYC green taxi trips in 2021."
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="snapshot.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="brand">
+          <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+            <path
+              d="M4 29V12h12v11h15V6"
+              fill="none"
+              stroke="#7ce9c3"
+              stroke-width="4"
+            />
+            <circle cx="4" cy="29" r="4" fill="#ffbf65" />
+            <circle cx="31" cy="6" r="4" fill="#ffbf65" /></svg
+          >Urban Mobility<a
+            href="https://github.com/RASKOLNIKOV10884498/urban-mobility-analytics"
+            >GitHub ↗</a
+          >
+        </div>
+        <div class="eyebrow">New York City &nbsp; / &nbsp; 2021</div>
+        <h1>Green taxi demand</h1>
+        <p>
+          Explore when trips started, where riders boarded and how demand varied
+          with the weather.
+        </p>
+        <nav aria-label="Dashboard sections">
+          <a href="#demand">Demand</a><a href="#weather">Weather & charges</a
+          ><a href="#areas">Pickup areas</a><a href="#notes">Methods</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <noscript>Please enable JavaScript to explore the dashboard.</noscript>
+      <section id="filters" class="filters">
+        <label
+          >Month<select id="month">
+            <option value="">All months</option>
+          </select></label
+        >
+        <label
+          >Day type<select id="day">
+            <option value="">All days</option>
+            <option>Weekdays</option>
+            <option>Weekends</option>
+          </select></label
+        >
+        <label id="conditionLabel"
+          >Weather<select id="condition">
+            <option value="">All conditions</option>
+          </select></label
+        >
+        <button id="reset">Reset</button
+        ><button id="download">Export daily CSV ↓</button>
+      </section>
+      <div id="results" aria-live="polite"></div>
+    </main>
+    <footer class="wrap">
+      Anthony Nartey &nbsp; / &nbsp; NYC green taxis · 2021 snapshot
+      <a
+        href="https://github.com/RASKOLNIKOV10884498/urban-mobility-analytics#pickup-zone-reconciliation"
+        >Data checks ↗</a
+      >
+    </footer>
+  </body>
+</html>
