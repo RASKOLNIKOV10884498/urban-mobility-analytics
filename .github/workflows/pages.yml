@@ -11,11 +11,8 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.release.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,5 +23,12 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.release.outputs.page_url }}
+    steps:
       - uses: actions/deploy-pages@v4
         id: release

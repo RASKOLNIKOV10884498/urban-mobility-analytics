@@ -30,7 +30,7 @@ function bars(labels, values) {
     labels
       .map(
         (x, i) =>
-          `<div class="line ${values[i] === max ? "best" : ""}"><span>${x}</span><div class="track"><i style="width:${(100 * values[i]) / max}%"></i></div><strong>${values[i] ? fmt(values[i]) : "—"}</strong></div>`,
+          `<div class="line ${values[i] === max ? "best" : ""}"><span>${x}</span><div class="track"><i style="width:${(100 * values[i]) / max}%;--v:${(100 * values[i]) / max}%"></i></div><strong>${values[i] ? fmt(values[i]) : "—"}</strong></div>`,
       )
       .join("") +
     "</div>"
@@ -41,6 +41,97 @@ function grouped(rows, labels, key) {
     const group = rows.filter((r) => key(r) === i);
     return group.length ? sum(group, "total_trips") / group.length : 0;
   });
+}
+function spark(v) {
+  const m = Math.max(...v) || 1;
+  const points = v
+    .map((n, i) => [(i * 96) / (v.length - 1), 32 - (28 * n) / m].join(","))
+    .join(" ");
+  return `<svg class="spark" viewBox="0 0 96 36" aria-hidden="true"><polyline points="${points}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+}
+function mapPanel(rows) {
+  const counts = zones.map((z, i) => rows.reduce((a, r) => a + r.counts[i], 0));
+  const max = Math.max(...counts);
+  const colors = [
+    "#142838",
+    "#1b3b55",
+    "#20577b",
+    "#247b98",
+    "#17a9b2",
+    "#27dcc5",
+    "#92ffdc",
+    "#f1ff9f",
+  ];
+  const shapes = zones
+    .map((z, i) => {
+      const path = boundaries[z.borough + "|" + z.pickup_zone];
+      if (!path) return "";
+      const c = counts[i] ? 1 + Math.floor(6 * Math.sqrt(counts[i] / max)) : 0;
+      return `<path data-i="${i}" d="${path}" fill="${colors[c]}" fill-rule="evenodd"><title>${z.pickup_zone} · ${fmt(counts[i])}</title></path>`;
+    })
+    .join("");
+  return `<article class="map"><h2>Pickup map</h2><p>Trip count by pickup area</p>
+ <div class="atlas"><svg id="city" viewBox="4 0 600 600" aria-label="Interactive map of green taxi pickups in New York City">
+ <g id="districts">${shapes}</g><g class="districtNames"><text x="403" y="83">BRONX</text><text x="269" y="210" transform="rotate(-65 269 210)">MANHATTAN</text><text x="425" y="235">QUEENS</text><text x="328" y="340">BROOKLYN</text><text x="131" y="452">STATEN ISLAND</text></g></svg>
+ <div class="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="home" aria-label="Reset map">⌖</button></div>
+ <div class="legend">0 <i></i> ${fmt(max)}</div></div>
+ <div class="mapstat"><span id="zoneName"></span><strong id="zoneN"></strong></div></article>`;
+}
+function wireMap(rows) {
+  const city = $("city"),
+    counts = zones.map((z, i) => rows.reduce((a, r) => a + r.counts[i], 0));
+  let active,
+    scale = 1,
+    x = 304,
+    y = 300,
+    start;
+  function show(i) {
+    if (active) active.classList.remove("active");
+    active = city.querySelector('[data-i="' + i + '"]');
+    active?.classList.add("active");
+    $("zoneName").textContent = zones[i].pickup_zone + " · " + zones[i].borough;
+    $("zoneN").textContent = fmt(counts[i]) + " pickups";
+  }
+  show(peak(counts));
+  function redraw() {
+    const w = 600 / scale,
+      h = 600 / scale;
+    x = Math.min(604 - w / 2, Math.max(4 + w / 2, x));
+    y = Math.min(600 - h / 2, Math.max(h / 2, y));
+    city.setAttribute("viewBox", [x - w / 2, y - h / 2, w, h].join(" "));
+    $("minus").disabled = scale <= 1;
+    $("plus").disabled = scale >= 6;
+  }
+  $("plus").onclick = () => {
+    scale = Math.min(6, scale * 1.6);
+    redraw();
+  };
+  $("minus").onclick = () => {
+    scale = Math.max(1, scale / 1.6);
+    redraw();
+  };
+  $("home").onclick = () => {
+    scale = 1;
+    redraw();
+  };
+  redraw();
+  city.onpointerdown = (e) => {
+    if (e.target.dataset.i) show(+e.target.dataset.i);
+    start = [e.clientX, e.clientY, x, y];
+    city.setPointerCapture(e.pointerId);
+  };
+  city.onpointermove = (e) => {
+    if (start) {
+      const k = 1 / city.getScreenCTM().a;
+      x = start[2] + (start[0] - e.clientX) * k;
+      y = start[3] + (start[1] - e.clientY) * k;
+      redraw();
+    } else if (e.target.dataset.i) show(+e.target.dataset.i);
+  };
+  city.onlostpointercapture =
+    city.onpointercancel =
+    city.onpointerup =
+      () => (start = null);
 }
 function demand(rows) {
   const n = sum(rows, "total_trips"),
@@ -55,7 +146,12 @@ function demand(rows) {
     +r.total_trips > +a.total_trips ? r : a,
   );
   const detail = (h) =>
-    `${clock(h)}–${clock(h + 1)} · ${fmt(hours[h])} trips · ${fmt((100 * hours[h]) / n, 1)}%`;
+    `${clock(h)}–${clock(h + 1)} · ${fmt(hours[h])} trips · ${fmt((hours[h] * 100) / n, 1)}%`;
+  const max =
+    Math.ceil(hours[p] / (hours[p] > 4000 ? 4000 : 40)) *
+    (hours[p] > 4000 ? 4000 : 40);
+  const y = (i) => 160 - (155 * hours[i]) / max;
+  const points = hours.map((_, i) => [i * 24, y(i)].join(",")).join(" ");
   $("results").innerHTML =
     metrics(
       tile("Total pickups", fmt(n), fmt(rows.length) + " days selected"),
@@ -63,21 +159,55 @@ function demand(rows) {
       tile("Peak hour", clock(p), fmt(hours[p]) + " pickups"),
       tile("Busiest day", fmt(+busiest.total_trips), busiest.trip_date),
     ) +
-    `<div class="grid"><article><h2>Pickups by hour</h2><p>Combined across selected days. Select a bar for its count.</p>
- <div class="plot">${hours.map((v, i) => `<button class="${i === p ? "hot" : ""}" aria-label="${detail(i)}" title="${detail(i)}" style="height:${(100 * v) / hours[p]}%"></button>`).join("")}</div>
- <div class="axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div><div id="detail" class="readout">${detail(p)}</div></article>
- <article><h2>Day of the week</h2><p>Average pickups per observed day</p>${bars(weekdays, weekly)}</article></div>
- <div class="grid"><article><h2>Monthly demand</h2><p>Daily averages account for different month lengths. A dash indicates no selected days.</p>${bars(months, monthly)}</article>
- <article><h2>When to plan for demand</h2><p>${weekdays[peak(weekly)]} had the highest daily average in this selection, with <b>${fmt(Math.max(...weekly))} pickups</b>. The busiest hour across the selection accounted for ${fmt((hours[p] * 100) / n, 1)}% of trips.</p><p>These counts measure recorded trips. Riders who could not find a taxi are missing from the data.</p><p><a href="#weather">Compare weather conditions →</a></p><p><a href="#areas">Explore annual pickup areas →</a></p></article></div>`;
-  document.querySelectorAll(".plot button").forEach((b, i) => {
-    b.onclick =
-      b.onfocus =
-      b.onmouseenter =
-        () => {
-          $("detail").textContent = detail(i);
-        };
-  });
+    `<div class="citygrid">${mapPanel(rows)}<article class="hourcard"><h2>Hourly demand</h2><p>Pickups across selected days</p>
+ <div class="wave"><div class="ticks">${[4, 3, 2, 1, 0].map((i) => "<span>" + (i * max) / 4000 + "k</span>").join("")}</div>
+ <div class="trace"><svg viewBox="0 0 552 160" preserveAspectRatio="none" aria-hidden="true">
+ <defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#42f3d9" stop-opacity=".38"/><stop offset="1" stop-color="#42f3d9" stop-opacity="0"/></linearGradient></defs>
+ ${[5, 43.75, 82.5, 121.25, 160].map((h) => `<path d="M0 ${h}H552" stroke="#283648" stroke-dasharray="4 4"/>`).join("")}
+ <polygon points="0,160 ${points} 552,160" fill="url(#fill)"/><polyline points="${points}" fill="none" stroke="#55f2d7" stroke-width="2.5" stroke-linejoin="round"/>
+ <g id="marker"><path d="M0 0V160" stroke="#b2fff5" stroke-dasharray="3 4"/><circle r="5" fill="#6fffe2" stroke="#0b242b" stroke-width="2"/></g></svg>
+ <div class="plot">${hours.map((v, i) => `<button aria-label="${detail(i)}"></button>`).join("")}</div></div></div>
+ <div class="axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div><div id="detail" class="readout"></div></article>
+ <article class="week"><h2>Day of the week</h2><p>Average daily pickups</p>${bars(weekdays, weekly)}</article></div>
+ <div class="grid"><article><h2>Monthly demand</h2><p>Average pickups per selected day</p>${bars(months, monthly)}</article><article><h2>Where trips started</h2><p>Top five areas in this selection</p><div class="rank">${zones
+   .map((z, i) => [z.pickup_zone, rows.reduce((a, r) => a + r.counts[i], 0)])
+   .sort((a, b) => b[1] - a[1])
+   .slice(0, 5)
+   .map(
+     ([name, count]) => `<div><span>${name}</span><b>${fmt(count)}</b></div>`,
+   )
+   .join("")}</div><a href="#areas">All pickup areas ↗</a></article></div>`;
+  wireMap(rows);
+  document
+    .querySelectorAll(".kpi")
+    .forEach((el, i) =>
+      el.insertAdjacentHTML(
+        "beforeend",
+        spark(
+          [
+            monthly,
+            weekly,
+            hours,
+            rows.length > 1
+              ? rows.slice(-30).map((r) => +r.total_trips)
+              : hours,
+          ][i],
+        ),
+      ),
+    );
+  function highlight(i) {
+    $("marker").setAttribute("transform", "translate(" + i * 24 + ",0)");
+    $("marker").querySelector("circle").setAttribute("cy", y(i));
+    $("detail").textContent = detail(i);
+  }
+  highlight(p);
+  document
+    .querySelectorAll(".plot button")
+    .forEach(
+      (b, i) => (b.onclick = b.onfocus = b.onmouseenter = () => highlight(i)),
+    );
 }
+
 function weather(rows) {
   const n = sum(rows, "charged"),
     gross = sum(rows, "gross");
@@ -106,7 +236,19 @@ function weather(rows) {
       tile("Charge per trip", usd(gross / n, 2), "Financial records only"),
       tile("Recorded tips", usd(sum(rows, "tips")), "Selected days"),
     ) +
-    `<article><h2>Daily averages by weather</h2><p>Compare typical days within the selected period. Each day counts equally.</p>
+    `<div class="grid weathercharts"><article><h2>Daily pickups</h2><p>Trips by weather condition</p>${bars(
+      conditions,
+      conditions.map((c) => {
+        const g = rows.filter((r) => r.weather_condition === c);
+        return g.length ? sum(g, "total_trips") / g.length : 0;
+      }),
+    )}</article><article><h2>Daily gross charges</h2><p>USD by weather condition</p>${bars(
+      conditions,
+      conditions.map((c) => {
+        const g = rows.filter((r) => r.weather_condition === c);
+        return g.length ? sum(g, "gross") / g.length : 0;
+      }),
+    )}</article></div><article><h2>Daily averages by weather</h2><p>Compare typical days within the selected period. Each day counts equally.</p>
  ${table(["Condition", "Days", "Trips", "Charges", "Tips", "Temperature"], stats)}</article>
  <div class="grid"><article><h2>What did weather explain in 2021?</h2><p>Temperature, precipitation, snow and wind together explained <b>9.6%</b> of daily trip variation across the full year. Snowfall had the strongest linear association with demand (r = −0.283).</p><p>Only 24 days had snow. Season, weekday and other factors may also explain the difference. <a href="${repo}/tree/main/analysis/outputs">Review the model results ↗</a></p></article>
  <article><h2>Why two trip counts?</h2><p>The financial analysis requires fares and total charges between $1 and $500. Demand includes all positive fares. Gross charges include taxes and fees and do not measure driver income.</p><p><a href="#notes">See definitions →</a></p></article></div>`;
@@ -181,7 +323,9 @@ function areas() {
   draw();
 }
 function download(rows, name) {
-  const keys = Object.keys(rows[0]).filter((k) => k !== "hours");
+  const keys = Object.keys(rows[0]).filter(
+    (k) => k !== "hours" && k !== "counts",
+  );
   const csv = [
     keys.join(","),
     ...rows.map((r) =>
@@ -202,6 +346,12 @@ function render() {
     if (a.hash === view) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
+  $("title").textContent = {
+    "#demand": "Demand overview",
+    "#areas": "Pickup areas",
+    "#weather": "Weather & charges",
+    "#notes": "Methods",
+  }[view];
   $("filters").hidden = ["#areas", "#notes"].includes(view);
   $("conditionLabel").hidden = view !== "#demand";
   if (view === "#areas") return areas();

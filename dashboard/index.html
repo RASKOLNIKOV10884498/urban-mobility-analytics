@@ -10,61 +10,68 @@
     />
     <link rel="stylesheet" href="style.css" />
     <script defer src="snapshot.js"></script>
+    <script defer src="boundaries.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body>
     <header>
       <div class="wrap">
         <div class="brand">
-          <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
-            <path
-              d="M4 29V12h12v11h15V6"
-              fill="none"
-              stroke="#7ce9c3"
-              stroke-width="4"
-            />
-            <circle cx="4" cy="29" r="4" fill="#ffbf65" />
-            <circle cx="31" cy="6" r="4" fill="#ffbf65" /></svg
-          >Urban Mobility<a
-            href="https://github.com/RASKOLNIKOV10884498/urban-mobility-analytics"
-            >GitHub ↗</a
+          <svg
+            width="34"
+            height="34"
+            viewBox="0 0 36 36"
+            fill="none"
+            aria-hidden="true"
           >
+            <rect x="1" y="1" width="34" height="34" rx="10" fill="#54f1d1" />
+            <path
+              d="M8 25V14M14 25V7M20 25V17M26 25V11"
+              stroke="#0a1420"
+              stroke-width="3.7"
+            /></svg
+          >Urban Mobility
         </div>
-        <div class="eyebrow">New York City &nbsp; / &nbsp; 2021</div>
-        <h1>Green taxi demand</h1>
-        <p>
-          Explore when trips started, where riders boarded and how demand varied
-          with the weather.
-        </p>
         <nav aria-label="Dashboard sections">
           <a href="#demand">Demand</a><a href="#weather">Weather & charges</a
           ><a href="#areas">Pickup areas</a><a href="#notes">Methods</a>
         </nav>
+        <a
+          class="code"
+          href="https://github.com/RASKOLNIKOV10884498/urban-mobility-analytics"
+          >GitHub ↗</a
+        >
       </div>
     </header>
     <main class="wrap">
       <noscript>Please enable JavaScript to explore the dashboard.</noscript>
-      <section id="filters" class="filters">
-        <label
-          >Month<select id="month">
-            <option value="">All months</option>
-          </select></label
-        >
-        <label
-          >Day type<select id="day">
-            <option value="">All days</option>
-            <option>Weekdays</option>
-            <option>Weekends</option>
-          </select></label
-        >
-        <label id="conditionLabel"
-          >Weather<select id="condition">
-            <option value="">All conditions</option>
-          </select></label
-        >
-        <button id="reset">Reset</button
-        ><button id="download">Export daily CSV ↓</button>
-      </section>
+      <div class="toolbar">
+        <div>
+          <div class="eyebrow">NYC GREEN TAXIS &nbsp; / &nbsp; 2021</div>
+          <h1 id="title">Demand overview</h1>
+        </div>
+        <section id="filters" class="filters">
+          <label
+            >Month<select id="month">
+              <option value="">All months</option>
+            </select></label
+          >
+          <label
+            >Day type<select id="day">
+              <option value="">All days</option>
+              <option>Weekdays</option>
+              <option>Weekends</option>
+            </select></label
+          >
+          <label id="conditionLabel"
+            >Weather<select id="condition">
+              <option value="">All conditions</option>
+            </select></label
+          >
+          <button id="reset">Reset</button
+          ><button id="download">Export ↓</button>
+        </section>
+      </div>
       <div id="results" aria-live="polite"></div>
     </main>
     <footer class="wrap">

@@ -42,6 +42,19 @@ def build(target):
         for r in csv.DictReader(f):
             if sum(v[int(r['pickup_hour'])] for v in hours.values()) != int(r['total_trips']):
                 raise ValueError('Inconsistent hourly ranking')
+    by_name = {(z['borough'], z['pickup_zone']): i for i, z in enumerate(zones)}
+    with (ROOT/'sql/taxi_zone_lookup.csv').open() as f:
+        lookup = {int(r['LocationID']): (r['Borough'], r['Zone']) for r in csv.DictReader(f)}
+    matrix = {d: [0]*len(zones) for d in days}
+    for row in rows('daily_zones'):
+        matrix[row['d']][by_name[lookup[int(row['id'])]]] += int(row['n'])
+    for r in w:
+        r['counts'] = matrix[r['trip_date']]
+        if sum(r['counts']) != int(r['total_trips']):
+            raise ValueError('Zone counts disagree on ' + r['trip_date'])
+    for i, zone in enumerate(zones):
+        if sum(day[i] for day in matrix.values()) != int(zone['total_trips']):
+            raise ValueError('Incorrect annual total for ' + zone['pickup_zone'])
     shutil.copytree(ROOT/'dashboard', target, dirs_exist_ok=True)
     (target/'snapshot.js').write_text('const snapshot=' + json.dumps(
         dict(days=w, zones=zones), separators=(',', ':'), allow_nan=False) + ';\n')

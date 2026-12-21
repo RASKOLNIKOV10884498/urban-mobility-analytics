@@ -62,7 +62,9 @@ python3 analysis/build_pages.py
 python3 -m http.server 8000 --bind 127.0.0.1 --directory _site
 ```
 
-The [source extracts](data) contain daily weather and charges, hourly counts by date and annual pickup groups. The build checks all 365 dates and every hourly total. The financial sample counts 1,016,903 trips because it requires fares and total charges between $1 and $500. The demand sample includes all positive fares. Both use distances of 0.1 to 100 miles.
+The [source extracts](data) contain daily weather, charges and counts by hour and pickup ID. Select a month, day type or weather condition to update the map and charts together. Zoom with the map controls and drag to pan. The pickup area directory lists full-year figures.
+
+The map uses BigQuery’s public NYC taxi zone boundaries simplified to 40 metres. The build groups TLC location IDs by borough and name before attaching boundaries for display. Unknown and outside-NYC trips remain in totals and have no map polygons. The build checks all 365 dates and every hourly total. The financial sample counts 1,016,903 trips because it requires fares and total charges between $1 and $500. The demand sample includes all positive fares. Both use distances of 0.1 to 100 miles.
 
 ## Run the original Streamlit application
 
