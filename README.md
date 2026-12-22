@@ -34,3 +34,5 @@ python3 analysis/check_snapshot.py
 ```
 
 [Run the Pages dashboard](GUIDE.md#run-the-github-pages-dashboard) · [Original Streamlit gallery](GALLERY.md) · [Streamlit setup](GUIDE.md#run-the-original-streamlit-application) · [Technical reference](TECHNICAL_GUIDE.md)
+
+[Run the dashboard accessibility and keyboard checks](.github/browser/README.md)

@@ -83,3 +83,7 @@ streamlit run app.py
 ```
 
 The [technical guide](TECHNICAL_GUIDE.md) covers the warehouse, weather ingestion, statistical methods and dashboard design.
+
+## Deployment
+
+GitHub Pages publishes the static dashboard from the main branch after the snapshot and browser checks pass. Pull requests run checks without publishing. The previous Cloud Build push trigger for Cloud Run is disabled. The Streamlit and container files remain available for manual use.
