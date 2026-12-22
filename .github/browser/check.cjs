@@ -1,5 +1,6 @@
 // Run against the same static files that GitHub Pages serves.
 const { chromium } = require('playwright');
+const { resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const assert = require('node:assert/strict');
 
@@ -17,7 +18,7 @@ async function verify(browser, width) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.setDefaultTimeout(10000);
-  await page.goto(pathToFileURL('_site/index.html').href);
+  await page.goto(pathToFileURL(resolve(__dirname, '../../_site/index.html')).href);
   await page.waitForFunction(() => document.body.innerText.includes('1,016,954'));
   await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
   const violations = await page.evaluate(async () => {
